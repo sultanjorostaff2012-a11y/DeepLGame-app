@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neon Casino</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg-color: #0a0a0a;
+            --text-color: #ffffff;
+            --accent-pink: #ff007f;
+            --accent-purple: #7000ff;
+            --accent-green: #00ffcc;
+            --card-bg: #1a1a1a;
+        }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .header {
+            width: 100%;
+            padding: 20px 0;
+            text-align: center;
+            background: linear-gradient(90deg, var(--accent-pink), var(--accent-purple));
+            box-shadow: 0 4px 15px rgba(255, 0, 127, 0.5);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(255,255,255,0.8);
+        }
+
+        .balance-card {
+            margin-top: 20px;
+            background: var(--card-bg);
+            padding: 15px 30px;
+            border-radius: 20px;
+            border: 1px solid var(--accent-green);
+            box-shadow: 0 0 15px rgba(0, 255, 204, 0.2);
+            text-align: center;
+        }
+
+        .balance-label {
+            font-size: 14px;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .balance-amount {
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--accent-green);
+            text-shadow: 0 0 10px rgba(0, 255, 204, 0.5);
+            margin: 5px 0 0 0;
+        }
+
+        .menu-grid {
+            margin-top: 30px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 90%;
+            max-width: 400px;
+            padding-bottom: 30px;
+        }
+
+        .btn {
+            background: var(--card-bg);
+            color: var(--text-color);
+            border: 1px solid var(--accent-pink);
+            padding: 20px 10px;
+            border-radius: 15px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+            box-shadow: 0 0 10px rgba(255, 0, 127, 0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn span.icon {
+            font-size: 28px;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+            background: var(--accent-pink);
+            box-shadow: 0 0 20px rgba(255, 0, 127, 0.8);
+            color: #fff;
+        }
+
+        .btn.full-width {
+            grid-column: span 2;
+            border-color: var(--accent-purple);
+        }
+
+        .btn.full-width:active {
+            background: var(--accent-purple);
+            box-shadow: 0 0 20px rgba(112, 0, 255, 0.8);
+        }
+
+        .btn.special {
+            border-color: var(--accent-green);
+        }
+        
+        .btn.special:active {
+            background: var(--accent-green);
+            color: #000;
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.8);
+        }
+        
+        #toast {
+            position: fixed;
+            bottom: -100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 25px;
+            border: 1px solid var(--accent-green);
+            font-weight: bold;
+            transition: bottom 0.3s ease;
+            z-index: 100;
+            text-align: center;
+            width: 80%;
+            max-width: 300px;
+        }
+        
+        #toast.show {
+            bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>🎰 NEON CASINO</h1>
+    </div>
+
+    <div class="balance-card">
+        <div class="balance-label">Ваш баланс</div>
+        <div class="balance-amount" id="user-balance">0</div>
+    </div>
+
+    <div class="menu-grid">
+        <div class="btn" onclick="playGame('dice')">
+            <span class="icon">🎲</span> Кубик
+        </div>
+        <div class="btn" onclick="playGame('slots')">
+            <span class="icon">🎰</span> Слоты
+        </div>
+        <div class="btn" onclick="playGame('darts')">
+            <span class="icon">🎯</span> Дартс
+        </div>
+        <div class="btn" onclick="playGame('football')">
+            <span class="icon">⚽</span> Футбол
+        </div>
+        <div class="btn full-width special" onclick="showShop()">
+            <span class="icon">🛒</span> Магазин
+        </div>
+        <div class="btn full-width" onclick="showProfile()">
+            <span class="icon">👤</span> Профиль
+        </div>
+    </div>
+
+    <div id="toast">Текст</div>
+
+    <script>
+        // Инициализация Telegram WebApp
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Разворачиваем на весь экран
+
+        // Получаем данные пользователя
+        const user = tg.initDataUnsafe?.user;
+        let currentBalance = 150; // Заглушка. В будущем тут будет реальный баланс из БД.
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.innerText = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Приветствие при запуске
+        tg.ready();
+        if (user) {
+            tg.MainButton.hide(); // Скрываем стандартную кнопку
+            document.getElementById('user-balance').innerText = currentBalance;
+            showToast(`Привет, ${user.first_name}!`);
+        } else {
+            document.getElementById('user-balance').innerText = "0";
+            showToast("Запусти меня из Telegram!");
+        }
+
+        // Функции для кнопок
+        function playGame(gameType) {
+            // Вибрация при нажатии (если поддерживается)
+            if (tg.HapticFeedback) {
+                tg.HapticFeedback.impactOccurred('medium');
+            }
+            
+            // В будущем здесь будет запрос к твоему боту через API
+            const gameNames = {
+                'dice': 'Кубик',
+                'slots': 'Слоты',
+                'darts': 'Дартс',
+                'football': 'Футбол'
+            };
+            showToast(`Вы выбрали игру: ${gameNames[gameType]}. Скоро здесь будет настоящая игра!`);
+        }
+
+        function showShop() {
+            if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+            showToast("Магазин пока в разработке. Скоро добавим покупки!");
+        }
+
+        function showProfile() {
+            if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+            if (user) {
+                showToast(`Игрок: ${user.first_name} (@${user.username || 'нет'})`);
+            }
+        }
+    </script>
+</body>
+</html>
